@@ -1,0 +1,32 @@
+name: Audit SmartTube Code
+
+on:
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code & submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Run Audit
+        run: |
+          {
+            echo "=== PERMISSIONS ==="
+            find . -name "AndroidManifest.xml" -exec grep -Hn "uses-permission" {} +
+
+            echo -e "\n=== DEPENDENCIES ==="
+            find . -name "build.gradle*" -exec grep -HnE "implementation|api " {} +
+
+            echo -e "\n=== EXTERNAL URLS ==="
+            grep -rnE "https?://[a-zA-Z0-9./?=_-]+" smarttubetv/src/ common/src/ | grep -v "schemas.android.com" | sort -u
+          } > audit_report.txt
+
+      - name: Upload Audit Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-report
+          path: audit_report.txt
